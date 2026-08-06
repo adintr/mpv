@@ -1,0 +1,5 @@
+[binaries]
+pkgconfig = 'C:/Program Files/pkgconf 3.0.5/pkg-config.exe'
+
+[built-in options]
+pkg_config_path = 'D:/vcpkg/installed/x64-windows-static/lib/pkgconfig'

@@ -315,7 +315,10 @@ clone-recursive = true
     Set-Content -Path $project.Path -Value $content
 }
 
+$env:PKG_CONFIG_PATH = "D:\vcpkg\installed\x64-windows-static\lib\pkgconfig"
+
 meson setup build `
+    --native-file meson_native.txt `
     --wrap-mode=forcefallback `
     -Ddefault_library=static `
     -Dc_args="-I$amfExtractPath" `
@@ -330,6 +333,7 @@ meson setup build `
     -Dffmpeg:libdav1d=enabled `
     -Dffmpeg:libjxl=enabled `
     -Dffmpeg:libaom=enabled `
+    -Dffmpeg:librsvg=enabled `
     -Dharfbuzz:freetype=enabled `
     -Dlcms2:fastfloat=true `
     -Dlcms2:jpeg=disabled `
@@ -361,7 +365,9 @@ meson setup build `
     -Drubberband=disabled `
     -Dwayland=disabled `
     -Dx11=disabled
-ninja -C build mpv.exe mpv.com
-cp ./build/subprojects/vulkan-loader/vulkan.dll ./build/vulkan-1.dll
-cp ./etc/mpv-*.bat ./build
-./build/mpv.com -v --no-config
+
+ninja -C build mpv.exe mpv.com libmpv-2.dll
+cmd.exe
+# PowerShell.exe
+# cp ./build/subprojects/vulkan-loader/vulkan.dll ./build/vulkan-1.dll
+# ./build/mpv.com -v --no-config
