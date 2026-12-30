@@ -188,6 +188,7 @@ opts.add_cmake_defines({
 })
 aom_proj = cmake.subproject('aom-cmake', options: opts)
 aom_dep = aom_proj.dependency('aom')
+
 meson.override_dependency('aom', aom_dep)
 "@
 
@@ -196,14 +197,18 @@ if (-not (Test-Path "$subprojects/subrandr")) {
     Set-Content -Path "$subprojects/subrandr/meson.build" -Value @"
 project('subrandr', 'c', version: '1.1.0')
 cargo = find_program('cargo', required: true)
+python = find_program('python3')
 cc = meson.get_compiler('c')
 subrandr_build = custom_target(
   'subrandr-build',
   output: 'subrandr.stamp',
+  # Run cargo with cwd = source dir via python's subprocess, instead of
+  # cargo's unstable -C flag which requires a nightly toolchain.
   command: [
-    cargo,
-    '-Z', 'unstable-options',
-    '-C', '@CURRENT_SOURCE_DIR@',
+    python, '-c',
+    'import os, subprocess, sys; os.chdir(sys.argv[1]); sys.exit(subprocess.call(sys.argv[2:]))',
+    meson.current_source_dir(),
+    cargo.full_path(),
     'xtask', 'install',
     '--prefix=' + meson.current_build_dir(),
     '--static-library', 'true',
@@ -211,7 +216,6 @@ subrandr_build = custom_target(
   ],
   console: true
 )
-python = find_program('python3')
 subrandr_lib = custom_target(
   'subrandr-copy',
   input: subrandr_build,
@@ -221,7 +225,11 @@ subrandr_lib = custom_target(
     '-c',
     'import shutil; import sys; shutil.copy2(sys.argv[1], sys.argv[2])',
     meson.current_build_dir() / 'lib' / 'subrandr.lib', '@OUTPUT@'
-  ]
+  ],
+  # Mark as installed so meson does not promote this to link_whole when it is
+  # linked into an installed static library (e.g. libmpv with libmpv=true).
+  install: true,
+  install_dir: get_option('libdir')
 )
 harfbuzz = dependency('harfbuzz', default_options: ['freetype=enabled'])
 dep = declare_dependency(
@@ -317,7 +325,7 @@ clone-recursive = true
 
 $env:PKG_CONFIG_PATH = "D:\vcpkg\installed\x64-windows-static\lib\pkgconfig"
 
-meson setup build `
+meson setup --reconfigure build `
     --native-file meson_native.txt `
     --wrap-mode=forcefallback `
     -Ddefault_library=static `
@@ -329,7 +337,7 @@ meson setup build `
     -Dffmpeg:tests=enabled `
     -Dffmpeg:programs=enabled `
     -Dffmpeg:sdl2=disabled `
-    -Dffmpeg:vulkan=auto `
+    -Dffmpeg:vulkan=disabled `
     -Dffmpeg:libdav1d=enabled `
     -Dffmpeg:libjxl=enabled `
     -Dffmpeg:libaom=enabled `
@@ -338,7 +346,7 @@ meson setup build `
     -Dlcms2:fastfloat=true `
     -Dlcms2:jpeg=disabled `
     -Dlcms2:tiff=disabled `
-    -Dlibass:test=enabled `
+    -Dlibass:test=true `
     -Dlibjpeg-turbo:tests=disabled `
     -Dlibusb:tests=false `
     -Dlibusb:examples=false `
@@ -346,7 +354,7 @@ meson setup build `
     -Dlibplacebo:lcms=enabled `
     -Dlibplacebo:shaderc=enabled `
     -Dlibplacebo:tests=false `
-    -Dlibplacebo:vulkan=enabled `
+    -Dlibplacebo:vulkan=disabled `
     -Dlibplacebo:d3d11=enabled `
     -Dlibpsl:tests=false `
     -Dxxhash:inline-all=true `
@@ -356,7 +364,7 @@ meson setup build `
     -Dd3d11=enabled `
     -Dsubrandr=enabled `
     -Dvapoursynth=enabled `
-    -Dvulkan=enabled `
+    -Dvulkan=disabled `
     -Djavascript=enabled `
     -Dwin32-smtc=enabled `
     -Dlua=luajit `
@@ -367,7 +375,6 @@ meson setup build `
     -Dx11=disabled
 
 ninja -C build mpv.exe mpv.com libmpv-2.dll
-cmd.exe
+# cmd.exe
 # PowerShell.exe
-# cp ./build/subprojects/vulkan-loader/vulkan.dll ./build/vulkan-1.dll
 # ./build/mpv.com -v --no-config
